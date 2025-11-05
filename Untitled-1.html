@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>InfoHub - Interactive Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    body { margin:0; background:#f8f9fa; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;}
+    .sidebar { position:fixed;left:0;top:0;bottom:0;width:220px;background:#1a2a6c;color:#fff;display:flex;flex-direction:column;z-index:1001;transition:width.2s;}
+    .sidebar .logo {font-size:1.7rem;text-align:center; padding:24px 0 8px 0;}
+    .sidebar nav { flex:1;display:flex;flex-direction:column; }
+    .sidebar nav a { color:#fff;padding:14px 26px;border-left:4px solid transparent;text-decoration:none;display:flex;align-items:center;gap:14px;transition:background.15s;}
+    .sidebar nav a.active,.sidebar nav a:hover { background:#233381;border-color:#fdbb2d;}
+    .main {margin-left:220px;padding:32px 0 18px 0;min-height:100vh;transition:margin-left.2s;}
+    @media(max-width:700px) { .sidebar{width:64px;}.sidebar .logo,.sidebar nav a span{display:none;} .main{margin-left:64px;padding:12px;}}
+    .section { display:none; max-width:1200px; margin:0 auto;}
+    .section.active { display:block; animation: fadeIn 0.6s;}
+    @keyframes fadeIn { from{opacity:0;transform:translateY(12px);} to{opacity:1;transform:translateY(0);}}
+    .dashboard {display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:32px;}
+    .card { background:#fff; border-radius:13px; box-shadow:0 6px 19px #0001; padding:30px 22px; margin-bottom:20px; transition:transform .15s;}
+    .card:hover { transform:translateY(-3px) scale(1.01);}
+    h2 {font-size:1.42rem; color:#1a2a6c; margin-bottom:18px;}
+    .form-group { margin-bottom:20px; position:relative;}
+    .form-group input,.form-group select { width:100%;padding:13px;font-size:1.09rem;border:2px solid #e4e4ea;border-radius:8px;outline:none;background:#f8f9fa;color:#222;transition:border.19s;}
+    .form-group input:focus,.form-group select:focus { border-color:#1a2a6c;}
+    .form-group label { position:absolute; top:10px; left:17px; font-size:1rem; color:#777; pointer-events:none; background:#fff;transition:.2s;}
+    .form-group input:focus + label,.form-group input:not(:placeholder-shown) + label, .form-group select:focus + label, .form-group select:not(:placeholder-shown) + label { top:-16px; left:8px; font-size:0.93rem; color:#1a2a6c;}
+    .error-message {color:#b21f1f;font-size:0.93rem;margin-top:3px;}
+    .btn {background:#1a2a6c;color:#fff;border:none;padding:12px 22px;border-radius:50px;font-size:1.09rem;font-weight:600;cursor:pointer;transition:background.14s;}
+    .btn:hover,.btn:focus {background:#b21f1f;}
+    .select-box {display:flex;align-items:center;gap:12px;}
+    .currency-flag {width:28px;height:20px;vertical-align:middle;border-radius:4px;box-shadow:0 1px 4px #0002;transition:box-shadow.15s;}
+    .result-flag {animation:pop .55s;}
+    @keyframes pop {0%{transform:scale(0.7);}60%{transform:scale(1.13);}100%{transform:scale(1);}}
+    .genre-btn {padding:8px 24px;border-radius:22px;border:none;margin:0 7px 13px 0;cursor:pointer;font-weight:500;background:#ecefff;color:#333;transition:background.13s;}
+    .genre-btn.active,.genre-btn:focus {background:#1a2a6c;color:#fff;}
+    .tooltip {background:#fdbb2d;color:#333;padding:5px 9px;border-radius:9px;font-size:0.96rem;position:absolute;right:-130px;top:0px;z-index:200;box-shadow:0 2px 5px #0001;}
+    table.weather-table {width:100%;border-collapse:collapse;margin-top:20px;}
+    .weather-table th,.weather-table td {padding:8px 16px;border-bottom:1px solid #e2e2ea;text-align:left;}
+    .weather-table th {background:#f8eeb0;color:#1a2a6c;}
+    .weather-icon {width:26px;height:26px;margin-right:8px;vertical-align:middle;}
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">InfoHub</div>
+    <nav>
+      <a href="#" class="active" data-section="dashboard"><i class="fas fa-th-large"></i> <span>Dashboard</span></a>
+      <a href="#" data-section="weather"><i class="fas fa-cloud-sun"></i> <span>Weather</span></a>
+      <a href="#" data-section="currency"><i class="fas fa-money-bill-wave"></i> <span>Currency</span></a>
+      <a href="#" data-section="quotes"><i class="fas fa-quote-left"></i> <span>Quotes</span></a>
+    </nav>
+  </aside>
+  <main class="main">
+    <!-- Dashboard Section -->
+    <section id="dashboard" class="section active">
+      <h2>Dashboard Overview</h2>
+      <div class="dashboard">
+        <div class="card">
+          <h3>Quick Metrics</h3>
+          <p>Summary cards & analytics here. Add more widgets as needed.</p>
+        </div>
+      </div>
+    </section>
+    <!-- Weather Section -->
+    <section id="weather" class="section">
+      <h2>Weather Lookup</h2>
+      <div class="card">
+        <form id="weatherForm" autocomplete="off">
+          <div class="form-group">
+            <input type="text" id="weather-city" required minlength="2" pattern="^[A-Za-z ]+$" placeholder=" " autocomplete="off"/>
+            <label for="weather-city">City Name*</label>
+            <span class="tooltip">Enter a city to view actual and forecast weather.</span>
+            <div id="weather-city-error" class="error-message"></div>
+          </div>
+          <button type="submit" class="btn">Get Weather</button>
+        </form>
+        <div id="weather-current"></div>
+        <table class="weather-table" id="weather-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Temp (&deg;C)</th>
+              <th>Condition</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <!-- Currency Section -->
+    <section id="currency" class="section">
+      <h2>Currency Converter</h2>
+      <div class="card">
+        <form id="currencyForm" autocomplete="off">
+          <div class="form-group select-box">
+            <img id="from-flag" src="https://flagcdn.com/48x36/us.png" alt="Flag" class="currency-flag" />
+            <select id="from-currency" required>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="INR">INR</option>
+            </select>
+            <label for="from-currency">From*</label>
+          </div>
+          <div class="form-group select-box">
+            <img id="to-flag" src="https://flagcdn.com/48x36/in.png" alt="Flag" class="currency-flag" />
+            <select id="to-currency" required>
+              <option value="INR">INR</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+            </select>
+            <label for="to-currency">To*</label>
+          </div>
+          <div class="form-group">
+            <input type="number" id="amount" min="1" placeholder=" " required autocomplete="off"/>
+            <label for="amount">Amount*</label>
+          </div>
+          <button type="submit" class="btn">Convert</button>
+        </form>
+        <div id="currency-output"></div>
+      </div>
+    </section>
+    <!-- Quotes Section -->
+    <section id="quotes" class="section">
+      <h2>Motivational Quotes</h2>
+      <div class="card">
+        <div>
+          <label for="genre-select" style="display:block;margin-bottom:8px;">Select Genre:</label>
+          <select id="genre-select">
+            <option value="motivation">Motivation</option>
+            <option value="success">Success</option>
+            <option value="wisdom">Wisdom</option>
+          </select>
+        </div>
+        <div style="margin-top:18px;">
+          <span id="quote-text" style="font-size:1.09rem;font-style:italic;display:block;"></span>
+          <span id="quote-author" style="color:#b21f1f;margin-top:8px;display:block;"></span>
+          <button class="btn" id="quote-btn" aria-label="Get a new quote" style="margin-top:14px;">New Quote</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    // Sidebar navigation
+    document.querySelectorAll('.sidebar nav a').forEach(link=>{
+      link.addEventListener('click',function(e){
+        e.preventDefault();
+        document.querySelectorAll('.sidebar nav a').forEach(a=>a.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+        this.classList.add('active');
+        document.getElementById(this.dataset.section).classList.add('active');
+      });
+    });
+
+    // Quote generator with genre selection
+    const quotes = {
+      motivation: [
+        {text:"Great things never come from comfort zones.",author:"Unknown"},
+        {text:"Push yourself, because no one else is going to do it for you.",author:"Anonymous"},
+        {text:"Stay positive, work hard, make it happen.",author:"Unknown"}
+      ],
+      success: [
+        {text:"Success is not for the lazy.",author:"Unknown"},
+        {text:"Success usually comes to those who are too busy to be looking for it.",author:"Henry David Thoreau"},
+        {text:"Don't be afraid to give up the good to go for the great.",author:"John D. Rockefeller"}
+      ],
+      wisdom: [
+        {text:"Knowing yourself is true wisdom.",author:"Lao Tzu"},
+        {text:"The only true wisdom is in knowing you know nothing.",author:"Socrates"},
+        {text:"Wisdom is the reward you get for a lifetime of listening when you'd have preferred to talk.",author:"Doug Larson"}
+      ]
+    };
+    const genreSelect = document.getElementById('genre-select');
+    function showQuote() {
+      let genre = genreSelect.value;
+      let quote = quotes[genre][Math.floor(Math.random()*quotes[genre].length)];
+      document.getElementById('quote-text').textContent = `"${quote.text}"`;
+      document.getElementById('quote-author').textContent = `- ${quote.author}`;
+    }
+    document.getElementById('quote-btn').onclick = showQuote;
+    genreSelect.onchange = showQuote;
+    showQuote();
+
+    // Currency flags
+    const flagMap = { USD:"us", EUR:"eu", INR:"in" };
+    function updateFlag(sel,imgId){
+      document.getElementById(imgId).src = `https://flagcdn.com/48x36/${flagMap[sel.value]}.png`;
+    }
+    document.getElementById('from-currency').onchange=function(){updateFlag(this,'from-flag');};
+    document.getElementById('to-currency').onchange=function(){updateFlag(this,'to-flag');};
+
+    // Currency converter demo
+    document.getElementById('currencyForm').onsubmit = function(e){
+      e.preventDefault();
+      let amt = parseFloat(document.getElementById('amount').value)||1;
+      let from=document.getElementById('from-currency').value, to=document.getElementById('to-currency').value;
+      let result=amt;
+      if(from==="USD"&&to==="INR")result=amt*83.5;
+      if(from==="INR"&&to==="USD")result=amt*0.012;
+      if(from==="EUR"&&to==="USD")result=amt*1.09;
+      if(from==="USD"&&to==="EUR")result=amt*0.92;
+      document.getElementById('currency-output').innerHTML =
+        `<img src="https://flagcdn.com/48x36/${flagMap[to]}.png" alt="flag" class="currency-flag result-flag"/> ${amt} ${from} = ${result.toFixed(2)} ${to}`;
+    };
+
+    // Weather: Show current, past/future forecast table
+    document.getElementById('weatherForm').onsubmit = function(e){
+      e.preventDefault();
+      const city = document.getElementById('weather-city').value.trim();
+      const date = new Date();
+      if(!city.match(/^[A-Za-z ]{2,}$/)){
+        document.getElementById('weather-city-error').textContent="Enter a valid city name.";
+        return;
+      }
+      document.getElementById('weather-city-error').textContent="";
+      // Simulated actual weather
+      document.getElementById('weather-current').innerHTML =
+        `<b>${city}</b><br><img src="https://cdn.weatherapi.com/weather/64x64/day/116.png" class="weather-icon"/>Partly Cloudy, 25°C`;
+      // Simulated forecast/historical data
+      let tbody = document.getElementById('weather-table').querySelector('tbody');
+      tbody.innerHTML = "";
+      for(let i=-2;i<=2;i++){
+        let dt = new Date(date);
+        dt.setDate(date.getDate()+i);
+        let dd = dt.toLocaleDateString();
+        let temp = 23+Math.floor(Math.random()*5);
+        let conds = ["Sunny","Cloudy","Rain","Thunder","Partly Cloudy"];
+        let cond = conds[Math.floor(Math.random()*conds.length)];
+        let icons = {Sunny:116,Cloudy:119,Rain:308,Thunder:389,"Partly Cloudy":113};
+        tbody.innerHTML += `<tr>
+          <td>${dd}</td>
+          <td>${temp}</td>
+          <td><img src="https://cdn.weatherapi.com/weather/64x64/day/${icons[cond]}.png" class="weather-icon"/> ${cond}</td>
+        </tr>`;
+      }
+    };
+  </script>
+</body>
+</html>
